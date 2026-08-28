@@ -1,0 +1,131 @@
+{
+  "scripts": {
+    "test": "jest --coverage --watchAll=false",
+    "test:watch": "jest --coverage --watch",
+    "test:unit": "jest --testPathPattern='__tests__.*\\.test\\.(js|jsx|ts|tsx)$' --coverage",
+    "test:integration": "jest --testPathPattern='.*\\.integration\\.(js|jsx|ts|tsx)$'",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
+    "test:e2e:headed": "playwright test --headed",
+    "test:performance": "k6 run performance/k6-test.js",
+    "test:performance:report": "k6 run --out json=performance/results.json performance/k6-test.js",
+    "test:coverage": "jest --coverage --coverageReporters=html --coverageReporters=lcov --coverageReporters=json-summary",
+    "test:coverage:report": "open coverage/lcov-report/index.html",
+    "test:backend": "jest backend/src --coverage --testPathPattern='__tests__.*\\.test\\.(js|jsx|ts|tsx)$'",
+    "test:frontend": "jest src --coverage --testPathPattern='__tests__.*\\.test\\.(js|jsx|ts|tsx)$'",
+    "test:security": "jest --testNamePattern='security|auth' --verbose",
+    "test:performance-unit": "jest --testNamePattern='performance|speed|efficiency' --verbose",
+    "test:mobile": "jest --testNamePattern='mobile|responsive|touch' --verbose",
+    "test:accessibility": "jest --testNamePattern='a11y|accessibility|aria' --verbose",
+    "test:ci": "jest --ci --coverage --watchAll=false --reporters=default --reporters=jest-junit",
+    "test:smoke": "jest --testNamePattern='smoke|basic' --verbose",
+    "test:regression": "jest --testNamePattern='regression' --verbose",
+    "test:api": "jest --testNamePattern='api|endpoint' --verbose"
+  },
+  "testEnvironment": {
+    "backend": {
+      "setupFiles": ["<rootDir>/backend/jest.setup.js"],
+      "testMatch": ["<rootDir>/backend/src/**/*.(test|spec).(js|jsx|ts|tsx)"],
+      "collectCoverageFrom": ["<rootDir>/backend/src/**/*.{js,jsx,ts,tsx}"]
+    },
+    "frontend": {
+      "setupFiles": ["<rootDir>/jest.setup.js"],
+      "testMatch": ["<rootDir>/src/**/*.(test|spec).(js|jsx|ts|tsx)"],
+      "collectCoverageFrom": ["<rootDir>/src/**/*.{js,jsx,ts,tsx}"]
+    }
+  },
+  "coverage": {
+    "thresholds": {
+      "global": {
+        "branches": 70,
+        "functions": 70,
+        "lines": 70,
+        "statements": 70
+      },
+      "frontend": {
+        "branches": 65,
+        "functions": 65,
+        "lines": 65,
+        "statements": 65
+      },
+      "backend": {
+        "branches": 75,
+        "functions": 75,
+        "lines": 75,
+        "statements": 75
+      }
+    },
+    "reporters": ["text", "lcov", "html", "json-summary"],
+    "directory": "coverage",
+    "subdirectories": ["frontend", "backend"]
+  },
+  "playwright": {
+    "testDir": "e2e",
+    "timeout": 30000,
+    "retries": 2,
+    "use": {
+      "baseURL": "http://localhost:5173",
+      "trace": "on-first-retry",
+      "video": "retain-on-failure",
+      "screenshot": "only-on-failure"
+    },
+    "projects": [
+      {
+        "name": "chromium",
+        "use": { "browserName": "chromium" }
+      },
+      {
+        "name": "firefox",
+        "use": { "browserName": "firefox" }
+      },
+      {
+        "name": "webkit",
+        "use": { "browserName": "webkit" }
+      },
+      {
+        "name": "mobile-chrome",
+        "use": {
+          "browserName": "chromium",
+          "viewport": { "width": 375, "height": 667 },
+          "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 14_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/14.0 Mobile/15E148 Safari/604.1"
+        }
+      }
+    ]
+  },
+  "k6": {
+    "scenarios": {
+      "load_test": {
+        "executor": "constant-vus",
+        "vus": 10,
+        "duration": "30s"
+      },
+      "spike_test": {
+        "executor": "ramping-vus",
+        "startVUs": 0,
+        "stages": [
+          { "duration": "10s", "target": 100 },
+          { "duration": "30s", "target": 100 },
+          { "duration": "10s", "target": 0 }
+        ]
+      },
+      "stress_test": {
+        "executor": "ramping-vus",
+        "startVUs": 0,
+        "stages": [
+          { "duration": "2m", "target": 100 },
+          { "duration": "5m", "target": 100 },
+          { "duration": "2m", "target": 200 },
+          { "duration": "5m", "target": 200 },
+          { "duration": "2m", "target": 300 },
+          { "duration": "5m", "target": 300 },
+          { "duration": "10m", "target": 0 }
+        ]
+      }
+    },
+    "thresholds": {
+      "http_req_duration": ["p(95)<500"],
+      "http_req_failed": ["rate<0.1"],
+      "http_req_duration": ["avg<200"]
+    }
+  }
+}
